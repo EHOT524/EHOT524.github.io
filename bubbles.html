@@ -81,7 +81,7 @@ button.main { background: var(--accent); color: var(--accent-ink); }
 <main class="wrap" id="home">
   <header>
     <h1>Лопни пузырь</h1>
-    <p class="lead" style="margin-top:8px">Сверху задание, снизу летят пузыри. Лопай только те, что подходят. Ошибся — минус жизнь, жизней три.</p>
+    <p class="lead" style="margin-top:8px">Сверху задание, снизу летят пузыри. Лопай только те, что подходят. Ошибся — минус жизнь, жизней три. Пропустил верный пузырь — минус одно очко (до нуля) и сброс серии.</p>
   </header>
   <button class="main" id="all">🎲 Все темы подряд</button>
   <section class="sheet">
@@ -487,7 +487,19 @@ function tick(now) {
     b.el.style.transform = `translate(${Math.max(0, Math.min(sea.clientWidth - b.size, b.x + sway))}px, ${b.y}px)`;
     if (!b.dead && b.y < -b.size) {
       b.dead = true; b.el.remove();
-      if (b.right && s.combo) { s.combo = 0; hud(); }  // упущенный нужный пузырь обрывает серию
+      if (b.right) {
+        const lostPoint = s.score > 0;
+        s.score = Math.max(0, s.score - 1);
+        s.combo = 0;
+        const hint = $("hint");
+        hint.className = "hint";
+        hint.textContent = lostPoint ? "Пропустил верный пузырь · −1 очко" : "Пропустил верный пузырь";
+        const hintUntil = s.hintUntil = performance.now() + 1800;
+        setTimeout(() => {
+          if (state === s && s.hintUntil === hintUntil) hint.textContent = "";
+        }, 1800);
+        hud();
+      }
     }
   }
   s.bubbles = s.bubbles.filter(b => !b.dead || b.el.isConnected);
